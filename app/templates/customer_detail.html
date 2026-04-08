@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+{% block title %}客户详情{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>编辑客户</h1>
+        <p>当前客户：{{ customer['name'] }} ｜ 微信：{{ mask_text(customer['wechat']) }}</p>
+    </div>
+    <div class="action-row">
+        <a class="secondary-btn" href="{{ url_for('customer.customer_list') }}">返回列表</a>
+    </div>
+</section>
+<form id="customer-edit-form" method="post" class="panel-card form-grid two keep-position-form" data-front-validate>
+    <input type="hidden" name="return_section" value="customer-edit-form">
+    <label>姓名/昵称 *<input type="text" name="name" value="{{ customer['name'] }}" required data-required-message="请输入姓名/昵称"><span class="field-error" data-error-for="name"></span></label>
+    <label>微信账号 *<input type="text" name="wechat" value="{{ customer['wechat'] }}" required data-required-message="请输入微信账号"><span class="field-error" data-error-for="wechat"></span></label>
+    <label>获客渠道 *
+        <select name="channel" required data-required-message="请输入获客渠道">
+            {% for item in channels %}
+            <option value="{{ item }}" {% if customer['channel'] == item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+        </select>
+        <span class="field-error" data-error-for="channel"></span>
+    </label>
+    <div class="inline-field-pair">
+        <label>手机号<input type="text" name="phone" value="{{ customer['phone'] or '' }}" inputmode="numeric" maxlength="11" data-phone-field><span class="field-error" data-error-for="phone"></span></label>
+        <label>客户状态
+            <select name="status" required>
+                {% for item in statuses %}
+                <option value="{{ item }}" {% if customer['status'] == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <label>性别<input type="text" name="gender" value="{{ customer['gender'] or '' }}"></label>
+    <label>年龄<input type="number" name="age" value="{{ customer['age'] or '' }}"></label>
+    <label>来源内容<input type="text" name="channel_content" value="{{ customer['channel_content'] or '' }}"></label>
+    <label>毕业院校<input type="text" name="graduate_school" value="{{ customer['graduate_school'] or '' }}"></label>
+    <label class="date-trigger-label">毕业时间<input type="date" name="graduate_time" value="{{ customer['graduate_time'] or '' }}" data-track-focus="graduate_time" data-click-open-date></label>
+    <label>专业<input type="text" name="major" value="{{ customer['major'] or '' }}"></label>
+    <label class="full">咨询内容 *<textarea name="consult_content" required data-required-message="请输入咨询内容">{{ customer['consult_content'] }}</textarea><span class="field-error" data-error-for="consult_content"></span></label>
+    <label class="full">备注<textarea name="remark">{{ customer['remark'] or '' }}</textarea></label>
+    <div class="full action-row"><button class="primary-btn" type="submit">保存客户信息</button></div>
+</form>
+<section id="follow-records" class="panel-card vertical-space">
+    <div class="section-head-inline">
+        <h2>跟进记录</h2>
+        {% if current_user['role'] in ['sales', 'admin'] %}
+        <button class="secondary-btn" type="button" data-modal-open="follow-create-modal">新增跟进</button>
+        {% endif %}
+    </div>
+    <div class="timeline vertical-space follow-list-compact">
+        {% for follow in follows %}
+        <div class="timeline-item follow-summary-row">
+            <div class="follow-summary-date">{{ (follow['follow_time'] or '')[:10] }}</div>
+            <button class="text-btn" type="button" data-modal-open="follow-modal-{{ follow['id'] }}">查看详情</button>
+        </div>
+        {% else %}
+        <div class="muted center empty-state">暂无跟进记录</div>
+        {% endfor %}
+    </div>
+</section>
+{% if current_user['role'] in ['sales', 'admin'] %}
+<div id="follow-create-modal" class="modal-layer" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>新增跟进</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <form method="post" action="{{ url_for('customer.add_follow', customer_id=customer['id']) }}" class="form-grid two modal-form keep-position-form">
+            <input type="hidden" name="return_section" value="follow-records">
+            <label class="date-trigger-label">跟进时间 *<input type="date" name="follow_time" required data-track-focus="follow_time" data-click-open-date></label>
+            <label class="date-trigger-label">下次跟进时间<input type="date" name="next_follow_time" data-track-focus="next_follow_time" data-click-open-date></label>
+            <label>流失说明<input type="text" name="loss_reason"></label>
+            <label class="full">沟通内容 *<textarea name="follow_content" required></textarea></label>
+            <div class="full action-row"><button class="primary-btn" type="submit">保存跟进</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% for follow in follows %}
+<div id="follow-modal-{{ follow['id'] }}" class="modal-layer" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>跟进详情</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <form method="post" action="{{ url_for('customer.edit_follow', follow_id=follow['id']) }}" class="form-grid two modal-form keep-position-form">
+            <input type="hidden" name="return_section" value="follow-records">
+            <label class="date-trigger-label">跟进时间<input type="date" name="follow_time" value="{{ (follow['follow_time'] or '')[:10] }}" data-track-focus="follow_time" data-click-open-date></label>
+            <label class="date-trigger-label">下次跟进时间<input type="date" name="next_follow_time" value="{{ (follow['next_follow_time'] or '')[:10] }}" data-track-focus="next_follow_time" data-click-open-date></label>
+            <label>流失说明<input type="text" name="loss_reason" value="{{ follow['loss_reason'] or '' }}"></label>
+            <label class="full">沟通内容<textarea name="follow_content">{{ follow['follow_content'] }}</textarea></label>
+            <div class="full action-row"><button class="secondary-btn" type="submit">保存修改</button></div>
+        </form>
+    </div>
+</div>
+{% endfor %}
+{% if current_user['role'] in ['sales', 'admin'] %}
+<section id="contract-attachment" class="panel-card vertical-space">
+    <div class="section-head-inline contract-attachment-head">
+        <h2>合同内容</h2>
+    </div>
+    <form id="contract-form" method="post" action="{{ url_for('customer.save_contract', customer_id=customer['id']) }}" enctype="multipart/form-data" class="form-grid two vertical-space keep-position-form">
+        <input type="hidden" name="return_section" value="contract-attachment">
+        <input id="pdf-file-input" type="file" form="contract-form" name="pdf_file" accept="application/pdf" hidden>
+        <label>合同编号 *<input type="text" name="contract_no" value="{{ contract['contract_no'] if contract else auto_contract_no }}"></label>
+        <label class="date-trigger-label">合同归档时间 *<input type="date" name="sign_time" value="{{ contract['sign_time'] if contract else '' }}" data-track-focus="sign_time" data-click-open-date></label>
+        <label>项目内容 *<input type="text" name="project_content" value="{{ contract['project_content'] if contract else '' }}"></label>
+        <label>合同金额<input type="number" step="0.01" name="amount" value="{{ contract['amount'] if contract else '' }}"></label>
+        <label>服务期限<input type="text" name="service_period" value="{{ contract['service_period'] if contract else '' }}"></label>
+        <label>合同状态
+            <select name="contract_status">
+                {% for item in ['已签', '未签', '作废'] %}
+                <option value="{{ item }}" {% if contract and contract['status'] == item %}selected{% elif not contract and item == '未签' %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <div class="full contract-attachment-inline">
+            <div class="attachment-head-inline">
+                <div class="attachment-title-main">合同附件</div>
+                <label class="upload-icon-trigger" for="pdf-file-input" title="上传附件">
+                    <span aria-hidden="true">↑</span>
+                </label>
+            </div>
+            <div class="upload-file-bar">
+                <span id="selected-file-name">{% if contract and contract['file_path'] %}📄 {{ contract['file_path'].split('\\')[-1] }}{% else %}未选择任何文件{% endif %}</span>
+                <div class="table-actions compact-actions">
+                    {% if contract and contract['file_path'] %}
+                    <a class="text-btn" href="{{ url_for('customer.contract_preview', contract_id=contract['id']) }}" target="_blank">在线预览</a>
+                    <a class="text-btn" href="{{ url_for('customer.contract_download', contract_id=contract['id']) }}">下载附件</a>
+                    <button class="text-btn danger-text" type="button" data-modal-open="delete-contract-modal">删除附件</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="full action-row"><button class="primary-btn" type="submit">保存合同</button></div>
+    </form>
+</section>
+{% if contract and contract['file_path'] %}
+<div id="delete-contract-modal" class="modal-layer" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3>确认删除合同</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <p class="muted">确认删除当前合同附件吗？点击确定后才会真正删除，点击取消不删除。</p>
+        <form method="post" action="{{ url_for('customer.save_contract', customer_id=customer['id']) }}" class="table-actions compact-actions modal-action-row keep-position-form">
+            <input type="hidden" name="return_section" value="contract-attachment">
+            <input type="hidden" name="contract_no" value="{{ contract['contract_no'] }}">
+            <input type="hidden" name="project_content" value="{{ contract['project_content'] }}">
+            <input type="hidden" name="sign_time" value="{{ contract['sign_time'] }}">
+            <input type="hidden" name="amount" value="{{ contract['amount'] }}">
+            <input type="hidden" name="service_period" value="{{ contract['service_period'] }}">
+            <input type="hidden" name="contract_status" value="{{ contract['status'] }}">
+            <input type="hidden" name="delete_file" value="1">
+            <button class="secondary-btn" type="button" data-modal-close>取消</button>
+            <button class="primary-btn danger-solid-btn" type="submit">确定删除</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+<script>
+(function () {
+    const focusStoreKey = 'crmKeepFocus';
+    const modalKey = 'crmOpenModal';
+    function openModal(id) {
+        const modal = document.getElementById(id);
+        if (modal) modal.classList.add('show');
+    }
+    function closeModal(modal) {
+        modal.classList.remove('show');
+    }
+    function bindDateClickOpen() {
+        document.querySelectorAll('[data-click-open-date]').forEach((input) => {
+            const label = input.closest('.date-trigger-label');
+            if (!label || label.dataset.boundClickOpen === '1') return;
+            label.dataset.boundClickOpen = '1';
+            label.addEventListener('click', (event) => {
+                if (event.target !== input) input.focus({ preventScroll: true });
+                if (typeof input.showPicker === 'function') {
+                    try { input.showPicker(); } catch (e) {}
+                }
+            });
+        });
+    }
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-modal-open');
+            sessionStorage.setItem(modalKey, id);
+            openModal(id);
+        });
+    });
+    document.querySelectorAll('[data-modal]').forEach((modal) => {
+        modal.querySelectorAll('[data-modal-close]').forEach((node) => {
+            node.addEventListener('click', () => {
+                closeModal(modal);
+                sessionStorage.removeItem(modalKey);
+            });
+        });
+    });
+    document.querySelectorAll('.keep-position-form').forEach((form) => {
+        form.addEventListener('submit', () => {
+            const section = form.querySelector('input[name="return_section"]');
+            const active = document.activeElement;
+            const modal = form.closest('[data-modal]');
+            const payload = {
+                section: section ? section.value : '',
+                focus: active && active.name ? active.name : '',
+                sectionOffset: window.scrollY || window.pageYOffset || 0
+            };
+            sessionStorage.setItem(focusStoreKey, JSON.stringify(payload));
+            if (modal && form.action.includes('/customers/') && form.action.includes('/follow') && active && active.textContent && active.textContent.includes('保存跟进')) {
+                sessionStorage.removeItem(modalKey);
+            }
+            if (modal && form.action.includes('/follows/') && active && active.textContent && active.textContent.includes('保存修改')) {
+                sessionStorage.removeItem(modalKey);
+            }
+        });
+    });
+    document.querySelectorAll('[data-track-focus]').forEach((input) => {
+        input.addEventListener('focus', () => {
+            const wrapper = input.closest('form');
+            const section = wrapper ? wrapper.querySelector('input[name="return_section"]') : null;
+            sessionStorage.setItem(focusStoreKey, JSON.stringify({ section: section ? section.value : '', focus: input.name }));
+        });
+    });
+    const saved = sessionStorage.getItem(focusStoreKey);
+    if (saved) {
+        try {
+            const payload = JSON.parse(saved);
+            if (typeof payload.sectionOffset === 'number') {
+                window.scrollTo({ top: payload.sectionOffset, behavior: 'auto' });
+            } else if (payload.section) {
+                const target = document.getElementById(payload.section);
+                if (target) target.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+            }
+            if (payload.focus) {
+                const input = document.querySelector('[name="' + payload.focus + '"]');
+                if (input) input.focus({ preventScroll: true });
+            }
+        } catch (e) {}
+        sessionStorage.removeItem(focusStoreKey);
+    }
+    const savedModal = sessionStorage.getItem(modalKey);
+    if (savedModal) {
+        openModal(savedModal);
+    }
+    if (new URLSearchParams(window.location.search).get('saved') === '1') {
+        const toast = document.createElement('div');
+        toast.className = 'floating-toast success show';
+        toast.textContent = '保存成功';
+        document.body.appendChild(toast);
+        const topOffset = Math.max(window.scrollY || 0, 16);
+        const computedWidth = Math.min(window.innerWidth - 32, toast.textContent.length * 16 + 200);
+        toast.style.top = (topOffset + 16) + 'px';
+        toast.style.width = computedWidth + 'px';
+        setTimeout(() => toast.classList.remove('show'), 3000);
+        setTimeout(() => toast.remove(), 3400);
+    }
+    function applyFieldError(input, message) {
+        const wrapper = input.closest('label');
+        const error = wrapper ? wrapper.querySelector('[data-error-for="' + input.name + '"]') : null;
+        if (!error) return;
+        error.textContent = message || '';
+        error.classList.remove('shake-once');
+        if (message) {
+            void error.offsetWidth;
+            error.classList.add('shake-once');
+        }
+    }
+    function clearFieldError(input) {
+        applyFieldError(input, '');
+    }
+    function validateRequired(input) {
+        const message = input.dataset.requiredMessage;
+        if (!message) return true;
+        if (!(input.value || '').trim()) {
+            applyFieldError(input, message);
+            return false;
+        }
+        clearFieldError(input);
+        return true;
+    }
+    function validatePhone(input) {
+        const value = input.value.trim();
+        if (!value) {
+            clearFieldError(input);
+            return true;
+        }
+        if (!/^\d{11}$/.test(value)) {
+            applyFieldError(input, '手机号必须为11位数字');
+            return false;
+        }
+        clearFieldError(input);
+        return true;
+    }
+    document.querySelectorAll('[data-phone-field]').forEach((input) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '').slice(0, 11);
+            validatePhone(input);
+        });
+        input.addEventListener('blur', () => validatePhone(input));
+    });
+    document.querySelectorAll('[data-front-validate] input, [data-front-validate] textarea, [data-front-validate] select').forEach((input) => {
+        input.addEventListener('blur', () => {
+            validateRequired(input);
+            if (input.hasAttribute('data-phone-field')) validatePhone(input);
+        });
+        input.addEventListener('change', () => {
+            validateRequired(input);
+            if (input.hasAttribute('data-phone-field')) validatePhone(input);
+        });
+    });
+    document.querySelectorAll('[data-front-validate]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            let valid = true;
+            form.querySelectorAll('input, textarea, select').forEach((input) => {
+                if (!validateRequired(input)) valid = false;
+                if (input.hasAttribute('data-phone-field') && !validatePhone(input)) valid = false;
+            });
+            if (!valid) event.preventDefault();
+        });
+    });
+    const fileInput = document.getElementById('pdf-file-input');
+    const fileNameText = document.getElementById('selected-file-name');
+    if (fileInput && fileNameText) {
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (file) fileNameText.textContent = '📄 ' + file.name;
+        });
+    }
+    bindDateClickOpen();
+})();
+</script>
+{% endblock %}

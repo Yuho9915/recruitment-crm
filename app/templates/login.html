@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}登录 - 招聘CRM系统{% endblock %}
+{% block login_content %}
+<section class="login-card">
+    <div class="login-badge">Recruiting Pipeline CRM</div>
+    <h1>招聘CRM系统</h1>
+    <p class="muted">适用于运营录入、销售跟进、公海池回收与合同归档的一体化工作台。</p>
+    <form method="post" class="form-grid single">
+        <label>账号
+            <input type="text" name="username" placeholder="请输入账号">
+        </label>
+        <label>密码
+            <div class="password-field">
+                <input type="password" name="password" placeholder="请输入密码">
+                <button type="button" class="eye-btn modern-eye-btn" data-toggle-password>
+                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 12s3.6-7 10-7c2.1 0 4 .4 5.6 1.2"></path>
+                        <path d="M22 12s-3.6 7-10 7c-2.1 0-4-.4-5.6-1.2"></path>
+                        <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
+                        <path d="M4 4l16 16"></path>
+                    </svg>
+                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </button>
+            </div>
+        </label>
+        <button class="primary-btn" type="submit">登录系统</button>
+    </form>
+    <button class="secondary-btn login-change-btn white-btn" type="button" data-modal-open="change-password-modal">修改密码</button>
+    <div id="change-password-modal" class="modal-layer" data-modal>
+        <div class="modal-backdrop" data-modal-close></div>
+        <div class="modal-card modal-card-sm">
+            <div class="modal-header">
+                <h3>修改密码</h3>
+                <button type="button" class="modal-close" data-modal-close>×</button>
+            </div>
+            <form method="post" action="{{ url_for('auth.change_password') }}" class="form-grid single modal-form password-underline-form">
+                <label>账号
+                    <input type="text" name="username" placeholder="请输入账号">
+                </label>
+                <label>原始密码
+                    <div class="password-field underline-password-field">
+                        <input type="password" name="old_password" placeholder="请输入原始密码">
+                        <button type="button" class="eye-btn modern-eye-btn" data-toggle-password>
+                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7c2.1 0 4 .4 5.6 1.2"></path>
+                                <path d="M22 12s-3.6 7-10 7c-2.1 0-4-.4-5.6-1.2"></path>
+                                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
+                                <path d="M4 4l16 16"></path>
+                            </svg>
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </label>
+                <label>新密码
+                    <div class="password-field underline-password-field">
+                        <input type="password" name="new_password" placeholder="请输入新密码">
+                        <button type="button" class="eye-btn modern-eye-btn" data-toggle-password>
+                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7c2.1 0 4 .4 5.6 1.2"></path>
+                                <path d="M22 12s-3.6 7-10 7c-2.1 0-4-.4-5.6-1.2"></path>
+                                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
+                                <path d="M4 4l16 16"></path>
+                            </svg>
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </label>
+                <label>确认新密码
+                    <div class="password-field underline-password-field">
+                        <input type="password" name="confirm_password" placeholder="请再次输入新密码">
+                        <button type="button" class="eye-btn modern-eye-btn" data-toggle-password>
+                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7c2.1 0 4 .4 5.6 1.2"></path>
+                                <path d="M22 12s-3.6 7-10 7c-2.1 0-4-.4-5.6-1.2"></path>
+                                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>
+                                <path d="M4 4l16 16"></path>
+                            </svg>
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </label>
+                <button class="secondary-btn white-btn" type="submit">确认修改</button>
+            </form>
+        </div>
+    </div>
+    <div class="login-help">默认演示账号：admin / 123456</div>
+</section>
+<script>
+(function () {
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => btn.addEventListener('click', () => document.getElementById(btn.getAttribute('data-modal-open')).classList.add('show')));
+    document.querySelectorAll('[data-modal]').forEach((modal) => modal.querySelectorAll('[data-modal-close]').forEach((node) => node.addEventListener('click', () => modal.classList.remove('show'))));
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = btn.parentElement.querySelector('input');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.classList.toggle('active', show);
+        });
+    });
+})();
+</script>
+{% endblock %}

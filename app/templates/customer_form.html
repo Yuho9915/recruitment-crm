@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'edit' %}编辑客户{% else %}客户录入{% endif %}{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>{% if mode == 'edit' %}编辑客户{% else %}客户录入{% endif %}</h1>
+        <p>{% if mode == 'edit' %}修改客户信息时会自动保留历史版本。{% else %}录入完成后系统将按当前客户量自动平均分配给销售。{% endif %}</p>
+    </div>
+    <a class="secondary-btn" href="{% if customer %}{{ url_for('customer.customer_detail', customer_id=customer['id']) }}{% else %}{{ url_for('customer.customer_list') }}{% endif %}">返回</a>
+</section>
+<form method="post" class="panel-card form-grid two" data-front-validate>
+    <label>姓名/昵称 *<input type="text" name="name" value="{{ form.get('name', '') }}" required data-required-message="请输入姓名/昵称"><span class="field-error" data-error-for="name"></span></label>
+    <label>微信账号 *<input type="text" name="wechat" value="{{ form.get('wechat', '') }}" required data-required-message="请输入微信账号"><span class="field-error" data-error-for="wechat"></span></label>
+    <label>获客渠道 *
+        <select name="channel" required data-required-message="请输入获客渠道">
+            <option value="">请选择</option>
+            {% for item in channels %}
+            <option value="{{ item }}" {% if form.get('channel') == item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+        </select>
+        <span class="field-error" data-error-for="channel"></span>
+    </label>
+    <label>手机号<input type="text" name="phone" value="{{ form.get('phone', '') }}" inputmode="numeric" maxlength="11" data-phone-field><span class="field-error" data-error-for="phone"></span></label>
+    <label>性别<input type="text" name="gender" value="{{ form.get('gender', '') }}"></label>
+    <label>年龄<input type="number" name="age" value="{{ form.get('age', '') }}"></label>
+    <label>来源内容<input type="text" name="channel_content" value="{{ form.get('channel_content', '') }}"></label>
+    <label>毕业院校<input type="text" name="graduate_school" value="{{ form.get('graduate_school', '') }}"></label>
+    <label>毕业时间<input type="date" name="graduate_time" value="{{ form.get('graduate_time', '') }}"></label>
+    <label>专业<input type="text" name="major" value="{{ form.get('major', '') }}"></label>
+    <label class="full">咨询内容 *<textarea name="consult_content" required data-required-message="请输入咨询内容">{{ form.get('consult_content', '') }}</textarea><span class="field-error" data-error-for="consult_content"></span></label>
+    <label class="full">备注<textarea name="remark">{{ form.get('remark', '') }}</textarea></label>
+    <div class="full action-row">
+        <button class="primary-btn" type="submit">{% if mode == 'edit' %}保存修改{% else %}提交并自动分配{% endif %}</button>
+        <a class="secondary-btn" href="{% if customer %}{{ url_for('customer.customer_detail', customer_id=customer['id']) }}{% else %}{{ url_for('customer.customer_list') }}{% endif %}">取消</a>
+    </div>
+</form>
+{% if mode == 'edit' %}
+<section class="panel-card vertical-space">
+    <h2>标签编辑</h2>
+    <div class="tag-list-manage">
+        {% for tag in tags %}
+        <div class="tag-item">
+            <form method="post" action="{{ url_for('customer.update_tag', tag_id=tag['id']) }}" class="inline-form grow-form">
+                <input type="text" name="tag_name" value="{{ tag['tag_name'] }}">
+                <button class="secondary-btn" type="submit">保存</button>
+            </form>
+            <form method="post" action="{{ url_for('customer.delete_tag', tag_id=tag['id']) }}">
+                <button class="text-btn danger-text" type="submit">删除</button>
+            </form>
+        </div>
+        {% else %}
+        <span class="muted">暂无标签</span>
+        {% endfor %}
+    </div>
+    <form method="post" action="{{ url_for('customer.add_tag', customer_id=customer['id']) }}" class="inline-form vertical-space">
+        <input type="text" name="tag_name" placeholder="输入标签，支持逗号批量添加">
+        <button class="secondary-btn" type="submit">添加标签</button>
+    </form>
+</section>
+{% endif %}
+<script>
+(function () {
+    function applyFieldError(input, message) {
+        const wrapper = input.closest('label');
+        const error = wrapper ? wrapper.querySelector('[data-error-for="' + input.name + '"]') : null;
+        if (!error) return;
+        error.textContent = message || '';
+        error.classList.remove('shake-once');
+        if (message) {
+            void error.offsetWidth;
+            error.classList.add('shake-once');
+        }
+    }
+    function clearFieldError(input) {
+        applyFieldError(input, '');
+    }
+    function validateRequired(input) {
+        const message = input.dataset.requiredMessage;
+        if (!message) return true;
+        if (!(input.value || '').trim()) {
+            applyFieldError(input, message);
+            return false;
+        }
+        clearFieldError(input);
+        return true;
+    }
+    function validatePhone(input) {
+        const value = input.value.trim();
+        if (!value) {
+            clearFieldError(input);
+            return true;
+        }
+        if (!/^\d{11}$/.test(value)) {
+            applyFieldError(input, '手机号必须为11位数字');
+            return false;
+        }
+        clearFieldError(input);
+        return true;
+    }
+    document.querySelectorAll('[data-phone-field]').forEach((input) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '').slice(0, 11);
+            validatePhone(input);
+        });
+        input.addEventListener('blur', () => validatePhone(input));
+    });
+    document.querySelectorAll('[data-front-validate] input, [data-front-validate] textarea, [data-front-validate] select').forEach((input) => {
+        input.addEventListener('blur', () => {
+            validateRequired(input);
+            if (input.hasAttribute('data-phone-field')) validatePhone(input);
+        });
+        input.addEventListener('change', () => {
+            validateRequired(input);
+            if (input.hasAttribute('data-phone-field')) validatePhone(input);
+        });
+    });
+    document.querySelectorAll('[data-front-validate]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            let valid = true;
+            form.querySelectorAll('input, textarea, select').forEach((input) => {
+                if (!validateRequired(input)) valid = false;
+                if (input.hasAttribute('data-phone-field') && !validatePhone(input)) valid = false;
+            });
+            if (!valid) event.preventDefault();
+        });
+    });
+})();
+</script>
+{% endblock %}

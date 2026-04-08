@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}合同归档{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>合同归档</h1>
+        <p>支持按权限查看合同列表，并按合同编号、签约时间、项目内容筛选。</p>
+    </div>
+    {% if current_user['role'] == 'admin' %}
+    <a class="secondary-btn" href="{{ url_for('admin.export_data', module_name='contracts') }}">导出合同</a>
+    {% endif %}
+</section>
+<form method="get" class="panel-card filter-grid contract-filter-grid">
+    <input type="text" name="contract_no" value="{{ filters['contract_no'] }}" placeholder="搜索合同编号">
+    <input type="text" name="project_content" value="{{ filters['project_content'] }}" placeholder="搜索项目内容">
+    <input type="date" name="sign_time" value="{{ filters['sign_time'] }}" data-click-open-date>
+    <button class="secondary-btn" type="submit">筛选</button>
+</form>
+<section class="panel-card">
+    <table class="data-table centered-table">
+        <thead><tr><th>合同编号</th><th>客户</th><th>微信</th><th>项目</th><th>签约时间</th><th>金额</th><th>销售</th><th>状态</th><th>附件</th></tr></thead>
+        <tbody>
+        {% for contract in contracts %}
+        <tr>
+            <td>{{ contract['contract_no'] }}</td>
+            <td>{{ contract['customer_name'] }}</td>
+            <td>{{ mask_text(contract['wechat']) }}</td>
+            <td>{{ contract['project_content'] }}</td>
+            <td>{{ contract['sign_time'] }}</td>
+            <td>¥{{ '%.2f'|format(contract['amount']|float) }}</td>
+            <td>{{ contract['sales_name'] }}</td>
+            <td><span class="status-pill status-{{ contract['status'] }}">{{ contract['status'] }}</span></td>
+            <td>
+                {% if contract['file_path'] %}
+                <div class="table-actions compact-actions center-actions">
+                    <a class="text-btn" href="{{ url_for('customer.contract_preview', contract_id=contract['id']) }}" target="_blank">预览</a>
+                    <a class="text-btn" href="{{ url_for('customer.contract_download', contract_id=contract['id']) }}">下载</a>
+                </div>
+                {% else %}-{% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="muted center">暂无合同</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="pagination-row">
+        <a class="secondary-btn {% if filters['page'] <= 1 %}disabled-btn{% endif %}" href="{{ url_for('customer.contract_list', contract_no=filters['contract_no'], project_content=filters['project_content'], sign_time=filters['sign_time'], page=filters['page'] - 1 if filters['page'] > 1 else 1) }}">上一页</a>
+        <div class="page-number-group">
+            {% for p in range(1, total_pages + 1) %}
+            <a class="page-number {% if p == filters['page'] %}active{% endif %}" href="{{ url_for('customer.contract_list', contract_no=filters['contract_no'], project_content=filters['project_content'], sign_time=filters['sign_time'], page=p) }}">{{ p }}</a>
+            {% endfor %}
+        </div>
+        <a class="secondary-btn {% if filters['page'] >= total_pages %}disabled-btn{% endif %}" href="{{ url_for('customer.contract_list', contract_no=filters['contract_no'], project_content=filters['project_content'], sign_time=filters['sign_time'], page=filters['page'] + 1 if filters['page'] < total_pages else total_pages) }}">下一页</a>
+    </div>
+</section>
+<script>
+(function () {
+    document.querySelectorAll('[data-click-open-date]').forEach((input) => {
+        input.addEventListener('click', () => {
+            if (typeof input.showPicker === 'function') {
+                try { input.showPicker(); } catch (e) {}
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

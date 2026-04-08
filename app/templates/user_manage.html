@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}账号管理{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>账号管理</h1>
+        <p>默认展示账号列表，新增与编辑通过独立层级弹窗完成。</p>
+    </div>
+    <button class="primary-btn" type="button" data-modal-open="create-user-modal">新增账号</button>
+</section>
+<section class="panel-card vertical-space">
+    <h2>账号列表</h2>
+    <table class="data-table centered-table">
+        <thead><tr><th>姓名</th><th>角色</th><th>账号状态</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for user in users %}
+        <tr>
+            <td>{{ user['name'] }}</td>
+            <td>{{ role_labels[user['role']] }}</td>
+            <td><span class="status-pill {{ 'status-normal' if user['status'] else 'status-disabled' }}">{{ '正常' if user['status'] else '禁用' }}</span></td>
+            <td><button class="text-btn" type="button" data-modal-open="user-detail-{{ user['id'] }}">详情</button></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="pagination-row">
+        <a class="secondary-btn {% if page <= 1 %}disabled-btn{% endif %}" href="{{ url_for('admin.user_manage', page=page - 1 if page > 1 else 1) }}">上一页</a>
+        <div class="page-number-group">
+            {% for p in range(1, total_pages + 1) %}
+            <a class="page-number {% if p == page %}active{% endif %}" href="{{ url_for('admin.user_manage', page=p) }}">{{ p }}</a>
+            {% endfor %}
+        </div>
+        <a class="secondary-btn {% if page >= total_pages %}disabled-btn{% endif %}" href="{{ url_for('admin.user_manage', page=page + 1 if page < total_pages else total_pages) }}">下一页</a>
+    </div>
+</section>
+<div id="create-user-modal" class="modal-layer {% if request.args.get('open_modal') == 'create-user-modal' %}show{% endif %}" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3>新增账号</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <form method="post" class="form-grid single modal-form" oninput="toggleGroupField(this)">
+            <input type="hidden" name="action" value="create">
+            <label>登录账号
+                <input type="text" name="username" value="{{ create_form['username'] }}">
+                {% if create_error %}<span class="field-error shake-once">{{ create_error }}</span>{% endif %}
+            </label>
+            <label>密码<div class="password-field"><input type="password" name="password" value="123456"><button type="button" class="eye-btn" data-toggle-password><span class="eye-closed">🙈</span><span class="eye-open">👁</span></button></div></label>
+            <label>真实姓名<input type="text" name="name" value="{{ create_form['name'] }}"></label>
+            <label>角色
+                <select name="role">
+                    <option value="admin" {% if create_form['role'] == 'admin' %}selected{% endif %}>管理员</option>
+                    <option value="operation" {% if create_form['role'] == 'operation' %}selected{% endif %}>运营</option>
+                    <option value="sales" {% if create_form['role'] == 'sales' %}selected{% endif %}>销售</option>
+                    <option value="sales_leader" {% if create_form['role'] == 'sales_leader' %}selected{% endif %}>销售组长</option>
+                </select>
+            </label>
+            <label class="group-field">销售组<input type="text" name="group_name" value="{{ create_form['group_name'] }}" placeholder="如：一组"></label>
+            <button class="primary-btn" type="submit">创建账号</button>
+        </form>
+    </div>
+</div>
+{% for user in users %}
+<div id="user-detail-{{ user['id'] }}" class="modal-layer {% if request.args.get('open_modal') == 'user-detail-' ~ user['id'] %}show{% endif %}" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3>账号详情</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <table class="data-table centered-table detail-table compact-detail-table">
+            <tbody>
+                <tr><th>当前姓名</th><td>{{ user['name'] }}</td></tr>
+                <tr><th>当前状态</th><td>{{ '正常' if user['status'] else '禁用' }}</td></tr>
+            </tbody>
+        </table>
+        <form method="post" class="form-grid single modal-form vertical-space" oninput="toggleGroupField(this)">
+            <input type="hidden" name="user_id" value="{{ user['id'] }}">
+            <input type="hidden" name="action" value="update_role" data-action-field>
+            <label>登录账号
+                <input type="text" name="username" value="{{ edit_form['username'] if edit_error_user_id == (user['id']|string) else user['username'] }}">
+                {% if edit_error_user_id == (user['id']|string) %}<span class="field-error shake-once">账号已存在</span>{% endif %}
+            </label>
+            <label>角色
+                <select name="role">
+                    {% for role_key, role_label in role_labels.items() %}
+                    {% set selected_role = edit_form['role'] if edit_error_user_id == (user['id']|string) and edit_form['role'] else user['role'] %}
+                    <option value="{{ role_key }}" {% if selected_role == role_key %}selected{% endif %}>{{ role_label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="group-field">销售组<input type="text" name="group_name" value="{{ edit_form['group_name'] if edit_error_user_id == (user['id']|string) else (user['group_name'] or '') }}"></label>
+            <div class="detail-button-row">
+                <button class="secondary-btn" type="submit" onclick="this.form.querySelector('[data-action-field]').value='reset_password'">重置密码</button>
+                <button class="primary-btn danger-solid-btn" type="submit" onclick="this.form.querySelector('[data-action-field]').value='toggle'">{{ '禁用' if user['status'] else '启用' }}</button>
+                <button class="primary-btn" type="submit" onclick="this.form.querySelector('[data-action-field]').value='update_role'">保存</button>
+            </div>
+            <input type="hidden" name="action" value="update_role" data-action-field>
+        </form>
+    </div>
+</div>
+{% endfor %}
+<script>
+function toggleGroupField(form) {
+    const role = form.querySelector('select[name="role"]');
+    const groupField = form.querySelector('.group-field');
+    const groupInput = groupField ? groupField.querySelector('input') : null;
+    if (!role || !groupField || !groupInput) return;
+    const needGroup = role.value === 'sales' || role.value === 'sales_leader';
+    groupField.style.display = needGroup ? 'block' : 'none';
+    groupInput.required = needGroup;
+    if (!needGroup) groupInput.value = '';
+}
+function bindPasswordToggles() {
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = btn.parentElement.querySelector('input');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.classList.toggle('active', show);
+        });
+    });
+}
+(function () {
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => btn.addEventListener('click', () => document.getElementById(btn.getAttribute('data-modal-open')).classList.add('show')));
+    document.querySelectorAll('[data-modal]').forEach((modal) => modal.querySelectorAll('[data-modal-close]').forEach((node) => node.addEventListener('click', () => modal.classList.remove('show'))));
+    document.querySelectorAll('form[oninput]').forEach(toggleGroupField);
+    bindPasswordToggles();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}退款管理{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>退款管理</h1>
+        <p>默认展示退款记录列表，通过合同编号搜索并录入退款。</p>
+    </div>
+    <div class="table-actions compact-actions">
+        {% if current_user['role'] == 'admin' %}
+        <a class="secondary-btn" href="{{ url_for('admin.export_data', module_name='refunds') }}">导出退款</a>
+        {% endif %}
+        <button class="primary-btn" type="button" data-modal-open="refund-create-modal">录入退款</button>
+    </div>
+</section>
+<section class="panel-card">
+    <h2>退款记录</h2>
+    <table class="data-table centered-table">
+        <thead><tr><th>合同编号</th><th>客户</th><th>销售</th><th>合同金额</th><th>退款金额</th><th>时间</th></tr></thead>
+        <tbody>
+        {% for refund in refunds %}
+        <tr>
+            <td>{{ refund['contract_no'] }}</td>
+            <td>{{ refund['customer_name'] }}</td>
+            <td>{{ refund['sales_name'] }}</td>
+            <td>¥{{ '%.2f'|format(refund['contract_amount']|float) }}</td>
+            <td>¥{{ '%.2f'|format(refund['refund_amount']|float) }}</td>
+            <td>{{ refund['refund_time'] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted center">暂无退款记录</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="pagination-row">
+        <a class="secondary-btn {% if page <= 1 %}disabled-btn{% endif %}" href="{{ url_for('customer.refund_list', page=page - 1 if page > 1 else 1) }}">上一页</a>
+        <div class="page-number-group">
+            {% for p in range(1, total_pages + 1) %}
+            <a class="page-number {% if p == page %}active{% endif %}" href="{{ url_for('customer.refund_list', page=p) }}">{{ p }}</a>
+            {% endfor %}
+        </div>
+        <a class="secondary-btn {% if page >= total_pages %}disabled-btn{% endif %}" href="{{ url_for('customer.refund_list', page=page + 1 if page < total_pages else total_pages) }}">下一页</a>
+    </div>
+</section>
+<div id="refund-create-modal" class="modal-layer {% if refund_form['show_modal'] %}show{% endif %}" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3>录入退款</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <form method="post" class="form-grid single modal-form">
+            <label>合同编号搜索<input type="text" name="contract_keyword" value="{{ refund_form['contract_keyword'] }}" placeholder="请输入合同编号"></label>
+            {% if matched_contract %}
+            <div class="matched-contract-bar">已匹配合同：{{ matched_contract['contract_no'] }} ｜ {{ matched_contract['customer_name'] }} ｜ 合同金额 ¥{{ '%.2f'|format(matched_contract['amount']|float) }}</div>
+            {% endif %}
+            <label>退款金额
+                <input type="number" step="0.01" name="refund_amount" value="{{ refund_form['refund_amount'] }}" {% if matched_contract %}max="{{ matched_contract['amount'] }}"{% endif %}>
+                {% if refund_form['error'] %}<span class="field-error shake-once">{{ refund_form['error'] }}</span>{% endif %}
+            </label>
+            <label class="date-trigger-label">退款时间<input type="date" name="refund_time" value="{{ refund_form['refund_time'] }}" data-click-open-date></label>
+            <label>退款原因<textarea name="refund_reason">{{ refund_form['refund_reason'] }}</textarea></label>
+            <button class="primary-btn" type="submit">保存退款</button>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    function openModal(id) {
+        const modal = document.getElementById(id);
+        if (modal) modal.classList.add('show');
+    }
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+        btn.addEventListener('click', () => openModal(btn.getAttribute('data-modal-open')));
+    });
+    document.querySelectorAll('[data-modal]').forEach((modal) => {
+        modal.querySelectorAll('[data-modal-close]').forEach((node) => {
+            node.addEventListener('click', () => modal.classList.remove('show'));
+        });
+    });
+    document.querySelectorAll('[data-click-open-date]').forEach((input) => {
+        const label = input.closest('.date-trigger-label') || input;
+        label.addEventListener('click', () => {
+            input.focus();
+            if (typeof input.showPicker === 'function') {
+                try { input.showPicker(); } catch (e) {}
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}公海池{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>公海池</h1>
+        <p>展示因 3 天未跟进而自动回收的客户，支持组长批量二次分配，单次最多 5 条。</p>
+    </div>
+</section>
+<form method="post" class="panel-card">
+    <div class="action-row vertical-space">
+        <div class="inline-form">
+            <select name="sales_id">
+                {% for sales in sales_users %}
+                <option value="{{ sales['id'] }}">{{ sales['name'] }}（当前{{ sales['customer_count'] }}）</option>
+                {% endfor %}
+            </select>
+            <button class="primary-btn" type="submit">批量分配所选客户</button>
+        </div>
+        <span class="muted">支持勾选 1-5 位客户进行分配</span>
+    </div>
+    <table class="data-table centered-table vertical-space">
+        <thead><tr><th>选择</th><th>客户</th><th>微信</th><th>渠道</th><th>回收原因</th></tr></thead>
+        <tbody>
+        {% for customer in pool_customers %}
+        <tr>
+            <td><input type="checkbox" name="customer_ids" value="{{ customer['id'] }}"></td>
+            <td><a href="{{ url_for('customer.customer_detail', customer_id=customer['id']) }}">{{ customer['name'] }}</a></td>
+            <td>{{ mask_text(customer['wechat']) }}</td>
+            <td>{{ customer['channel'] }}</td>
+            <td>{{ customer['recycle_reason'] or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted center">暂无公海池客户</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="pagination-row">
+        <a class="secondary-btn {% if page <= 1 %}disabled-btn{% endif %}" href="{{ url_for('customer.public_pool', page=page - 1 if page > 1 else 1) }}">上一页</a>
+        <div class="page-number-group">
+            {% for p in range(1, total_pages + 1) %}
+            <a class="page-number {% if p == page %}active{% endif %}" href="{{ url_for('customer.public_pool', page=p) }}">{{ p }}</a>
+            {% endfor %}
+        </div>
+        <a class="secondary-btn {% if page >= total_pages %}disabled-btn{% endif %}" href="{{ url_for('customer.public_pool', page=page + 1 if page < total_pages else total_pages) }}">下一页</a>
+    </div>
+</form>
+{% endblock %}

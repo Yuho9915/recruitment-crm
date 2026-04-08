@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}招聘CRM系统{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% if current_user %}
+<div class="layout">
+    <header class="topbar">
+        <div class="logo">招聘CRM系统</div>
+        <div class="topbar-right">
+            <div class="user-chip">{{ current_user['name'] }}｜{{ role_labels[current_user['role']] }}</div>
+            <a class="text-btn" href="{{ url_for('auth.logout') }}">退出登录</a>
+        </div>
+    </header>
+    <aside class="sidebar">
+        <nav>
+            <a href="{{ url_for('customer.dashboard') }}">数据看板</a>
+            <a href="{{ url_for('customer.customer_list') }}">客户列表</a>
+            {% if current_user['role'] in ['sales_leader', 'admin'] %}
+            <a href="{{ url_for('customer.public_pool') }}">公海池</a>
+            {% endif %}
+            <a href="{{ url_for('customer.contract_list') }}">合同归档</a>
+            <a href="{{ url_for('customer.refund_list') }}">退款管理</a>
+            {% if current_user['role'] == 'admin' %}
+            <a href="{{ url_for('admin.user_manage') }}">账号管理</a>
+            {% endif %}
+        </nav>
+        <section class="notice-panel">
+            <h3>站内提醒</h3>
+            {% if notifications %}
+                {% for item in notifications %}
+                <div class="notice-item">{{ item['content'] }}</div>
+                {% endfor %}
+            {% else %}
+                <div class="muted">暂无提醒</div>
+            {% endif %}
+        </section>
+    </aside>
+    <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages and not (request.endpoint == 'customer.customer_detail' and request.args.get('saved') == '1') %}
+                <div class="flash-stack {% if request.endpoint == 'customer.customer_detail' %}flash-stack-floating{% endif %}">
+                    {% for category, message in messages %}
+                    <div class="flash {{ category }} {% if request.endpoint == 'customer.customer_detail' %}flash-auto-hide{% endif %}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% else %}
+<main class="login-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="login-toast-layer">
+                {% for category, message in messages %}
+                    {% if category == 'logout_success' %}
+                    <div class="floating-toast login-floating-toast show flash-auto-hide">{{ message }}</div>
+                    {% else %}
+                    <div class="flash-stack centered">
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    {% block login_content %}{% endblock %}
+</main>
+{% endif %}
+</body>
+</html>

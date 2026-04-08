@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}数据看板{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>数据看板</h1>
+        <p>根据当前角色展示客户、成交、退款与渠道数据概览。</p>
+    </div>
+    <form method="get" class="filter-inline filter-inline-tight">
+        <select name="period">
+            <option value="today" {% if selected_period == 'today' %}selected{% endif %}>今日</option>
+            <option value="week" {% if selected_period == 'week' %}selected{% endif %}>本周</option>
+            <option value="month" {% if selected_period == 'month' %}selected{% endif %}>本月</option>
+            <option value="all" {% if selected_period == 'all' %}selected{% endif %}>全部</option>
+        </select>
+        <select name="channel">
+            <option value="">全部渠道</option>
+            {% for item in channels %}
+            <option value="{{ item }}" {% if selected_channel == item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+        </select>
+        <input type="date" name="selected_date" value="{{ selected_date or '' }}">
+        <button class="secondary-btn" type="submit">筛选</button>
+    </form>
+</section>
+<section class="metric-strip-six">
+    <article class="metric-card white-metric"><span>客户总量</span><strong>{{ total_customers }}</strong>{% set trend = metric_trends['total_customers'] %}{% if trend['direction'] != 'flat' %}<em class="trend-{{ trend['direction'] }}">{{ '↑' if trend['direction'] == 'up' else '↓' }}{% if trend['show_rate'] %} {{ '%.1f'|format(trend['rate']) }}%{% endif %}</em>{% endif %}</article>
+    <article class="metric-card white-metric"><span>成交转化率</span><strong>{{ conversion_rate }}%</strong>{% set trend = metric_trends['conversion_rate'] %}{% if trend['direction'] != 'flat' %}<em class="trend-{{ trend['direction'] }}">{{ '↑' if trend['direction'] == 'up' else '↓' }}{% if trend['show_rate'] %} {{ '%.1f'|format(trend['rate']) }}%{% endif %}</em>{% endif %}</article>
+    <article class="metric-card white-metric"><span>成交金额</span><strong>¥{{ '%.2f'|format(total_amount) }}</strong>{% set trend = metric_trends['total_amount'] %}{% if trend['direction'] != 'flat' %}<em class="trend-{{ trend['direction'] }}">{{ '↑' if trend['direction'] == 'up' else '↓' }}{% if trend['show_rate'] %} {{ '%.1f'|format(trend['rate']) }}%{% endif %}</em>{% endif %}</article>
+    <article class="metric-card white-metric"><span>退款金额</span><strong>¥{{ '%.2f'|format(refund_total) }}</strong>{% set trend = metric_trends['refund_total'] %}{% if trend['direction'] != 'flat' %}<em class="trend-{{ trend['direction'] }}">{{ '↑' if trend['direction'] == 'up' else '↓' }}{% if trend['show_rate'] %} {{ '%.1f'|format(trend['rate']) }}%{% endif %}</em>{% endif %}</article>
+    <article class="metric-card white-metric"><span>待跟进客户</span><strong>{{ pending_follow }}</strong>{% set trend = metric_trends['pending_follow'] %}{% if trend['direction'] != 'flat' %}<em class="trend-{{ trend['direction'] }}">{{ '↑' if trend['direction'] == 'up' else '↓' }}{% if trend['show_rate'] %} {{ '%.1f'|format(trend['rate']) }}%{% endif %}</em>{% endif %}</article>
+    <article class="metric-card white-metric"><span>流失客户</span><strong>{{ lost_customers }}</strong>{% set trend = metric_trends['lost_customers'] %}{% if trend['direction'] != 'flat' %}<em class="trend-{{ trend['direction'] }}">{{ '↑' if trend['direction'] == 'up' else '↓' }}{% if trend['show_rate'] %} {{ '%.1f'|format(trend['rate']) }}%{% endif %}</em>{% endif %}</article>
+</section>
+<section class="panel-grid two">
+    <article class="panel-card">
+        <h2>客户状态统计</h2>
+        <table class="data-table">
+            <thead><tr><th>状态</th><th>数量</th></tr></thead>
+            <tbody>
+            {% for row in status_rows %}
+            <tr><td><span class="status-pill status-{{ row['status']|replace('/', '-')|replace(' ', '-') }}">{{ row['status'] }}</span></td><td>{{ row['total'] }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </article>
+    <article class="panel-card">
+        <h2>渠道获客统计</h2>
+        <table class="data-table">
+            <thead><tr><th>渠道</th><th>数量</th></tr></thead>
+            <tbody>
+            {% for row in channel_rows %}
+            <tr><td>{{ row['channel'] }}</td><td>{{ row['total'] }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</section>
+<section class="panel-card">
+    <h2>项目成交占比</h2>
+    <div class="pie-layout">
+        <div class="pie-chart" style="{{ pie_chart_style }}"></div>
+        <div class="pie-legend">
+            {% for row in project_legends %}
+            <div class="pie-legend-item"><span class="pie-color" style="background: {{ row['color'] }};"></span>{{ row['name'] }}：{{ row['total'] }}</div>
+            {% else %}
+            <div class="muted">暂无成交项目</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

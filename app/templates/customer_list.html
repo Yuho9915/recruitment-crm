@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}客户列表{% endblock %}
+{% block content %}
+<section class="page-header split">
+    <div>
+        <h1>客户列表</h1>
+        <p>支持按关键词、状态、渠道筛选，权限范围随角色变化。</p>
+    </div>
+    {% if current_user['role'] in ['operation', 'admin'] %}
+    <button class="primary-btn" type="button" data-modal-open="customer-quick-create-modal">新增客户</button>
+    {% endif %}
+</section>
+<form method="get" class="panel-card filter-grid">
+    <input type="text" name="keyword" value="{{ filters['keyword'] }}" placeholder="搜索微信/姓名">
+    <select name="status">
+        <option value="">全部状态</option>
+        {% for item in statuses %}
+        <option value="{{ item }}" {% if filters['status'] == item %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+    </select>
+    <select name="channel">
+        <option value="">全部渠道</option>
+        {% for item in channels %}
+        <option value="{{ item }}" {% if filters['channel'] == item %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+    </select>
+    <button class="secondary-btn" type="submit">筛选</button>
+</form>
+<section class="panel-card">
+    <table class="data-table centered-table">
+        <thead><tr><th>客户</th><th>微信</th><th>渠道</th><th>状态</th><th>负责销售</th><th>标签</th><th>更新时间</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for customer in customers %}
+        <tr>
+            <td>{{ customer['name'] }}</td>
+            <td>{{ mask_text(customer['wechat']) }}</td>
+            <td>{{ customer['channel'] }}</td>
+            <td><span class="status-pill status-{{ customer['status']|replace('/', '-')|replace(' ', '-') }}">{{ customer['status'] }}</span></td>
+            <td>{{ customer['sales_name'] or '-' }}</td>
+            <td>{{ customer['tags'] or '-' }}</td>
+            <td>{{ customer['update_time'] }}</td>
+            <td><a class="text-btn" href="{{ url_for('customer.customer_detail', customer_id=customer['id']) }}">查看详情</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted center">暂无数据</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="pagination-row">
+        <a class="secondary-btn {% if filters['page'] <= 1 %}disabled-btn{% endif %}" href="{{ url_for('customer.customer_list', keyword=filters['keyword'], status=filters['status'], channel=filters['channel'], page=filters['page'] - 1 if filters['page'] > 1 else 1) }}">上一页</a>
+        <div class="page-number-group">
+            {% for p in range(1, total_pages + 1) %}
+            <a class="page-number {% if p == filters['page'] %}active{% endif %}" href="{{ url_for('customer.customer_list', keyword=filters['keyword'], status=filters['status'], channel=filters['channel'], page=p) }}">{{ p }}</a>
+            {% endfor %}
+        </div>
+        <a class="secondary-btn {% if filters['page'] >= total_pages %}disabled-btn{% endif %}" href="{{ url_for('customer.customer_list', keyword=filters['keyword'], status=filters['status'], channel=filters['channel'], page=filters['page'] + 1 if filters['page'] < total_pages else total_pages) }}">下一页</a>
+    </div>
+</section>
+{% if current_user['role'] in ['operation', 'admin'] %}
+<div id="customer-quick-create-modal" class="modal-layer {% if open_create_modal %}show{% endif %}" data-modal>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+            <h3>新增客户</h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <form method="post" class="form-grid single modal-form" data-front-validate>
+            <input type="hidden" name="keyword" value="{{ filters['keyword'] }}">
+            <input type="hidden" name="status" value="{{ filters['status'] }}">
+            <input type="hidden" name="channel" value="{{ filters['channel'] }}">
+            <input type="hidden" name="page" value="{{ filters['page'] }}">
+            <label>
+                姓名 *
+                <input type="text" name="name" value="{{ customer_create_form.get('name', '') }}" data-required-message="请输入姓名">
+                <span class="field-error {% if customer_create_errors.get('name') %}shake-once{% endif %}" data-error-for="name">{{ customer_create_errors.get('name', '') }}</span>
+            </label>
+            <label>
+                微信号 *
+                <input type="text" name="wechat" value="{{ customer_create_form.get('wechat', '') }}" data-required-message="请输入微信号">
+                <span class="field-error {% if customer_create_errors.get('wechat') %}shake-once{% endif %}" data-error-for="wechat">{{ customer_create_errors.get('wechat', '') }}</span>
+            </label>
+            <label>
+                获客渠道 *
+                <select name="channel_create" data-required-message="请输入获客渠道">
+                    <option value="">请选择</option>
+                    {% for item in channels %}
+                    <option value="{{ item }}" {% if customer_create_form.get('channel') == item %}selected{% endif %}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+                <span class="field-error {% if customer_create_errors.get('channel_create') %}shake-once{% endif %}" data-error-for="channel_create">{{ customer_create_errors.get('channel_create', '') }}</span>
+            </label>
+            <label>
+                手机号 *
+                <input type="text" name="phone" value="{{ customer_create_form.get('phone', '') }}" inputmode="numeric" maxlength="11" data-phone-field data-required-message="请输入手机号">
+                <span class="field-error {% if customer_create_errors.get('phone') %}shake-once{% endif %}" data-error-for="phone">{{ customer_create_errors.get('phone', '') }}</span>
+            </label>
+            <button class="primary-btn" type="submit">提交并自动分配</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+<script>
+(function () {
+    function applyFieldError(input, message) {
+        const wrapper = input.closest('label');
+        const error = wrapper ? wrapper.querySelector('[data-error-for="' + input.name + '"]') : null;
+        if (!error) return;
+        error.textContent = message || '';
+        error.classList.remove('shake-once');
+        if (message) {
+            void error.offsetWidth;
+            error.classList.add('shake-once');
+        }
+    }
+    function clearFieldError(input) {
+        applyFieldError(input, '');
+    }
+    function validateRequired(input) {
+        const message = input.dataset.requiredMessage;
+        if (!message) return true;
+        if (!(input.value || '').trim()) {
+            applyFieldError(input, message);
+            return false;
+        }
+        clearFieldError(input);
+        return true;
+    }
+    function validatePhone(input) {
+        const value = input.value.trim();
+        if (!value) {
+            applyFieldError(input, input.dataset.requiredMessage || '请输入手机号');
+            return false;
+        }
+        if (!/^\d{11}$/.test(value)) {
+            applyFieldError(input, '手机号必须为11位数字');
+            return false;
+        }
+        clearFieldError(input);
+        return true;
+    }
+    document.querySelectorAll('[data-phone-field]').forEach((input) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '').slice(0, 11);
+            validatePhone(input);
+        });
+        input.addEventListener('blur', () => validatePhone(input));
+    });
+    document.querySelectorAll('[data-front-validate] input, [data-front-validate] select').forEach((input) => {
+        input.addEventListener('blur', () => {
+            validateRequired(input);
+            if (input.hasAttribute('data-phone-field')) validatePhone(input);
+        });
+        input.addEventListener('change', () => {
+            validateRequired(input);
+            if (input.hasAttribute('data-phone-field')) validatePhone(input);
+        });
+    });
+    document.querySelectorAll('[data-front-validate]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            let valid = true;
+            form.querySelectorAll('input, select').forEach((input) => {
+                if (!validateRequired(input)) valid = false;
+                if (input.hasAttribute('data-phone-field') && !validatePhone(input)) valid = false;
+            });
+            if (!valid) event.preventDefault();
+        });
+    });
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const modal = document.getElementById(btn.getAttribute('data-modal-open'));
+            if (modal) modal.classList.add('show');
+        });
+    });
+    document.querySelectorAll('[data-modal]').forEach((modal) => {
+        modal.querySelectorAll('[data-modal-close]').forEach((node) => {
+            node.addEventListener('click', () => modal.classList.remove('show'));
+        });
+    });
+})();
+</script>
+{% endblock %}
